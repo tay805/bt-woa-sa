@@ -14,12 +14,12 @@ All commands are run from the repository root. The raw results are already in
 | Paper table | Scenario(s) | File |
 | :- | :- | :- |
 | Simulation parameters | all | `wsnsim/config.py` (defaults) and `run_final.py` (per-experiment changes) |
-| Iwendi-style WOA-SA: unspecified details | | `wsnsim/algorithms/baselines.py`, class `IWOASA` |
+| WOA-SA with a multi-objective fitness (MF-WOA-SA): unspecified details | | `wsnsim/algorithms/baselines.py`, class `MFWOASA` |
 | Main comparison, periodic | `E1_periodic` | `results/final/tables/tab_e1_periodic.tex` |
 | Main comparison, event-driven | `E1_event` | `results/final/tables/tab_e1_event.tex` |
 | Ablation | `E1_periodic`, `E1_event` | `results/final/tables/tab_ablation.tex` |
 | Attacker fraction | `E3_mal0`, `E3_mal10`, `E1_periodic`, `E3_mal30`, `E3_mal40` | `results/final/tables/tab_attackers.tex` |
-| Attacker behaviour (gate comparison) | `E1_*`, `E5_*` | `results/final/tables/tab_attack_types.tex` |
+| Attacker behaviour (filter comparison) | `E1_*`, `E5_*` | `results/final/tables/tab_attack_types.tex` |
 | Prior and threshold sensitivity | `E7_prior_sensitivity` | `results/final/tables/tab_prior.tex` |
 | Scalability | `E1_periodic`, `E2_N200`, `E2_N300`, `E2_N500` | `results/final/tables/tab_scalability.tex` |
 | Base station at the centre | `E4_bs_centre` | `results/final/tables/tab_e4.tex` |
@@ -42,7 +42,7 @@ In the result tables, `+` (`-`) marks a difference in which BT-WOA-SA is signifi
 ## Numbers quoted in the text 
 
 Every percentage in the text is the relative difference of two means in
-`results/final/stats/summary.csv` (column `rel_diff` in `pairwise_wilcoxon_holm.csv` for comparisons with BT-WOA-SA). The re-clustering interval result (share of energy spent on control packets) comes from scenario `E0_recluster*`, metric `control_energy_share`. Gate accuracy (share of honest and malicious nodes excluded, detection round) comes from the columns `gate_honest_excluded`, `gate_malicious_excluded` and `gate_detect_round` of the raw rows.
+`results/final/stats/summary.csv` (column `rel_diff` in `pairwise_wilcoxon_holm.csv` for comparisons with BT-WOA-SA). The re-clustering interval result (share of energy spent on control packets) comes from scenario `E0_recluster*`, metric `control_energy_share`. Filter accuracy (share of honest and malicious nodes excluded, detection round) comes from the columns `filter_honest_excluded`, `filter_malicious_excluded` and `filter_detect_round` of the raw rows.
 Computation time per set-up phase is `runtime_s / setups` of the raw rows.
 
 ## Metric names in the result files
@@ -60,5 +60,5 @@ Computation time per set-up phase is `runtime_s / setups` of the raw rows.
 | `energy_std_stable_honest` | standard deviation of honest nodes' energy before FND, divided by E0 |
 | `avg_delay_ms` | idealised TDMA delay from round start to arrival at the BS |
 | `control_energy_share` | share of the consumed energy spent on set-up (control) packets |
-| `gate_honest_excluded`, `gate_malicious_excluded` | share of alive honest / malicious nodes excluded by the trust gate at set-up phases before HND |
+| `filter_honest_excluded`, `filter_malicious_excluded` | share of alive honest / malicious nodes excluded by the trust filter at set-up phases before HND |
 | `runtime_s`, `setups` | wall-clock time of the run; number of set-up phases |

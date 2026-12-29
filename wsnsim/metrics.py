@@ -65,8 +65,8 @@ def summarize(sim):
     out["event_latency_rounds"] = float(lat.mean()) if lat.size else np.nan
     out.update(sim.trust.detection_stats(sim.malicious))
     out.update(getattr(sim, "trace_info", {}))
-    if hasattr(sim.alg, "gate_stats"):
-        out.update(sim.alg.gate_stats(sim))
+    if hasattr(sim.alg, "filter_stats"):
+        out.update(sim.alg.filter_stats(sim))
     return out
 
 

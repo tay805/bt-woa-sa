@@ -1,7 +1,7 @@
 """Proposed method BT-WOA-SA: Bayesian trust-aware WOA-SA clustering, executed at the BS.
 
 Default configuration (the one evaluated in the paper):
-  1. Bayesian suspicion gate. For every alive node, z_i = P(phi_i < susp_p | evidence) with
+  1. Bayesian suspicion filter. For every alive node, z_i = P(phi_i < susp_p | evidence) with
      phi_i ~ Beta(a_i + a0, b_i + b0), where (a_i, b_i) are the discounted forwarding successes
      and failures the BS observed while node i was CH (wsnsim/trust.py) and (a0, b0) = susp_prior
      = (9, 1) is an optimistic prior. Nodes with z_i > susp_max (0.5) are excluded from CH
@@ -17,10 +17,10 @@ Default configuration (the one evaluated in the paper):
   Re-clustering uses the simulator's fixed interval (cfg.recluster_every).
 
 Options used for ablations and comparisons:
-  use_trust=False             no gate (equals WOA-SA on the PSO-C cost)
+  use_trust=False             no filter (equals WOA-SA on the PSO-C cost)
   use_woa=False / use_sa=False   SA only / WOA only
   use_trigger=True            energy-triggered re-clustering instead of the fixed interval
-  gate="mean"                 CTRF-style gate: trust (posterior mean) >= average over alive nodes
+  trust_filter="mean"                 CTRF-style filter: trust (posterior mean) >= average over alive nodes
   susp_prior, susp_max        prior and threshold sensitivity (experiment E7)
   fitness_mode="v1" / "v2"    earlier fitness designs kept for reference (not used in the paper)
 """
@@ -44,7 +44,7 @@ class EWOASA(ClusteringAlgorithm):
                  sa_iter=100, sa_t0=0.02, sa_alpha=0.97, sa_radius=20.0,
                  e_frac=0.5, z_lcb=1.0, tau=20.0,
                  delta=0.02, max_interval=50,
-                 susp_prior=(9.0, 1.0), susp_p=0.85, susp_max=0.5, gate="bayes"):
+                 susp_prior=(9.0, 1.0), susp_p=0.85, susp_max=0.5, trust_filter="bayes"):
         self.name = label or "BT-WOA-SA"
         self.use_trust, self.use_sa, self.use_rotation = use_trust, use_sa, use_rotation
         self.use_trigger, self.use_woa = use_trigger, use_woa
@@ -67,7 +67,7 @@ class EWOASA(ClusteringAlgorithm):
         self.e_frac, self.z, self.tau = e_frac, z_lcb, tau
         self.delta, self.max_interval = delta, max_interval
         self.susp_prior, self.susp_p, self.susp_max = susp_prior, susp_p, susp_max
-        self.gate = gate                  # "bayes" (proposed) | "mean" (CTRF-style: trust >= network mean)
+        self.trust_filter = trust_filter                  # "bayes" (proposed) | "mean" (CTRF-style: trust >= network mean)
 
     # lifecycle
     def reset(self, sim):
@@ -78,23 +78,23 @@ class EWOASA(ClusteringAlgorithm):
         self.E_at_setup = np.zeros(sim.N)
         self.setup_round = 0
         self.fitness_trace = []          # best fitness per WOA iteration (last set-up)
-        self.gate_log = []               # (round, honest excluded frac, malicious excluded frac)
+        self.filter_log = []               # (round, honest excluded frac, malicious excluded frac)
         self.first_excluded = np.full(sim.N, -1)
         self.n_setups = 0
 
-    def _log_gate(self, sim, alive, ok):
+    def _log_filter(self, sim, alive, ok):
         mal = sim.malicious[alive]
         excl = ~ok
-        self.gate_log.append((sim.rounds_run,
+        self.filter_log.append((sim.rounds_run,
                               excl[~mal].mean() if (~mal).any() else np.nan,
                               excl[mal].mean() if mal.any() else np.nan))
         newly = alive[excl & mal & (self.first_excluded[alive] < 0)]
         self.first_excluded[newly] = sim.rounds_run
 
-    def gate_stats(self, sim):
-        if not self.gate_log:
+    def filter_stats(self, sim):
+        if not self.filter_log:
             return {}
-        g = np.array(self.gate_log, float)
+        g = np.array(self.filter_log, float)
         hnd = None
         alive_hist = np.asarray(sim.hist["alive"])
         if (alive_hist <= sim.N / 2).any():
@@ -102,10 +102,10 @@ class EWOASA(ClusteringAlgorithm):
         pre = g[:, 0] < (hnd if hnd is not None else np.inf)
         mal_ch = sim.malicious & (sim.ch_count > 0)
         det = self.first_excluded[mal_ch]
-        return dict(gate_honest_excluded=float(np.nanmean(g[pre, 1])) if pre.any() else np.nan,
-                    gate_malicious_excluded=float(np.nanmean(g[pre, 2])) if pre.any() else np.nan,
-                    gate_detected_frac=float((det >= 0).mean()) if det.size else np.nan,
-                    gate_detect_round=float(det[det >= 0].mean()) if (det >= 0).any() else np.nan)
+        return dict(filter_honest_excluded=float(np.nanmean(g[pre, 1])) if pre.any() else np.nan,
+                    filter_malicious_excluded=float(np.nanmean(g[pre, 2])) if pre.any() else np.nan,
+                    filter_detected_frac=float((det >= 0).mean()) if det.size else np.nan,
+                    filter_detect_round=float(det[det >= 0].mean()) if (det >= 0).any() else np.nan)
 
     def need_recluster(self, sim, r):
         if not self.use_trigger:
@@ -150,12 +150,12 @@ class EWOASA(ClusteringAlgorithm):
         if self.use_trust:
             if self.mode == "v1":
                 ok = tm[alive] >= cfg.trust_threshold
-            elif self.gate == "mean":
-                ok = tm[alive] >= tm[alive].mean()          # CTRF-style gate (Hosseinzadeh et al. 2023)
+            elif self.trust_filter == "mean":
+                ok = tm[alive] >= tm[alive].mean()          # CTRF-style filter (Hosseinzadeh et al. 2023)
             else:
-                ok = self.susp[alive] <= self.susp_max      # proposed Bayesian suspicion gate
+                ok = self.susp[alive] <= self.susp_max      # proposed Bayesian suspicion filter
             trusted = alive[ok] if ok.any() else alive
-            self._log_gate(sim, alive, ok)
+            self._log_filter(sim, alive, ok)
         else:
             trusted = alive
         Et = E[trusted]

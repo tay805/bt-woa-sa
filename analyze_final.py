@@ -23,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "results", "final")
 STATS = os.path.join(OUT, "stats")
 PROPOSED = "BT-WOA-SA"
-MAIN = ["LEACH", "DEEC", "LEACH-C", "PSO-C", "WOA-C", "IWOA-SA", "CTRF-style gate", "BT-WOA-SA"]
+MAIN = ["LEACH", "DEEC", "LEACH-C", "PSO-C", "WOA-C", "MF-WOA-SA", "CTRF-style filter", "BT-WOA-SA"]
 
 # metric -> (pretty name, higher is better?)
 METRICS = {

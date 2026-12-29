@@ -33,9 +33,9 @@ wsnsim/                    the simulator (pure Python)
   algorithms/
     base.py                interface; direct transmission
     leach.py               LEACH
-    baselines.py           LEACH-C, DEEC, PSO-C, WOA-C, IWOA-SA (Iwendi-style WOA-SA)
+    baselines.py           LEACH-C, DEEC, PSO-C, WOA-C, MF-WOA-SA (WOA-SA with a multi-objective fitness)
     search.py              shared WOA, PSO, SA and WOA-SA search code
-    ewoasa.py              BT-WOA-SA (proposed) and its ablations, including the CTRF-style gate
+    ewoasa.py              BT-WOA-SA (proposed) and its ablations, including the CTRF-style filter
 run_final.py               runs all experiments E0 to E7 (resumable)
 analyze_final.py           statistics: means, confidence intervals, Wilcoxon + Holm, A12, Friedman
 make_tables.py             LaTeX tables used in the paper
@@ -80,9 +80,9 @@ for name in ("BT-WOA-SA", "PSO-C"):
           "attacker CH share", round(s["malicious_CH_share_pre_HND"], 3))
 ```
 
-Available method names: `LEACH`, `DEEC`, `LEACH-C`, `PSO-C`, `WOA-C`, `IWOA-SA`, `BT-WOA-SA`, `Direct`.
+Available method names: `LEACH`, `DEEC`, `LEACH-C`, `PSO-C`, `WOA-C`, `MF-WOA-SA`, `BT-WOA-SA`, `Direct`.
 Variants are created with keyword arguments, for example
-`algorithms.make("BT-WOA-SA", label="CTRF-style gate", gate="mean")` or
+`algorithms.make("BT-WOA-SA", label="CTRF-style filter", trust_filter="mean")` or
 `algorithms.make("DEEC", label="DEEC (true avg)", true_average=True)`.
 All parameters are fields of `Config` and can be changed with `Config(n_nodes=200, malicious_ratio=0.3)`.
 
@@ -123,7 +123,7 @@ figure of the paper to the command and result file that produce it.
 | E4 | base station at the centre of the field | 30 |
 | E5 | low-rate and on-off attackers | 30 (periodic), 10 (event-driven) |
 | E6 | Intel Berkeley Lab trace, 43 motes, far sink, event-driven | 10 |
-| E7 | sensitivity of the Bayesian gate to its prior and threshold | 30 |
+| E7 | sensitivity of the Bayesian filter to its prior and threshold | 30 |
 
 ## Reproducibility
 

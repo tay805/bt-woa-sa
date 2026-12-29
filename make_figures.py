@@ -26,8 +26,8 @@ STYLE = {
     "WOA-C":           ("#eda100", "D", ":"),
     "LEACH":           ("#e87ba4", "v", "--"),
     "DEEC":            ("#008300", "P", "-."),
-    "CTRF-style gate": ("#6250d6", "X", ":"),
-    "IWOA-SA":         ("#8a5a2b", "*", "--"),
+    "CTRF-style filter": ("#6250d6", "X", ":"),
+    "MF-WOA-SA":         ("#8a5a2b", "*", "--"),
 }
 INK, MUTED, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 
@@ -62,7 +62,7 @@ def ts_files(scen, label):
 
 def fig_alive():
     """Alive nodes vs round, E1 periodic and event (mean over 30 seeds)."""
-    labs = ["LEACH", "DEEC", "LEACH-C", "PSO-C", "CTRF-style gate", "BT-WOA-SA"]
+    labs = ["LEACH", "DEEC", "LEACH-C", "PSO-C", "CTRF-style filter", "BT-WOA-SA"]
     fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.9))
     for ax, scen, title in zip(axes, ["E1_periodic", "E1_event"], ["(a) Periodic reporting", "(b) Event-driven reporting"]):
         for lab in labs:
@@ -88,12 +88,12 @@ LABEL_POS = {("E1_periodic", "PSO-C"): ("LEACH-C / PSO-C / WOA-C", (-8, -14)),
              ("E1_event", "PSO-C"): ("PSO-C / WOA-C", (-8, 6)), ("E1_event", "WOA-C"): ("", (0, 0)),
              ("E1_event", "LEACH-C"): ("LEACH-C", (-8, -12)),
              ("E1_periodic", "BT-WOA-SA"): ("BT-WOA-SA", (-8, 6)), ("E1_event", "BT-WOA-SA"): ("BT-WOA-SA", (-8, 6)),
-             ("E1_periodic", "IWOA-SA"): ("IWOA-SA", (6, -12))}
+             ("E1_periodic", "MF-WOA-SA"): ("MF-WOA-SA", (6, -12))}
 
 
 def fig_tradeoff(df):
     """Security-lifetime trade-off: FND vs delivered readings, mean +/- 95% CI."""
-    labs = ["LEACH", "DEEC", "LEACH-C", "PSO-C", "WOA-C", "IWOA-SA", "CTRF-style gate", "BT-WOA-SA"]
+    labs = ["LEACH", "DEEC", "LEACH-C", "PSO-C", "WOA-C", "MF-WOA-SA", "CTRF-style filter", "BT-WOA-SA"]
     fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.0))
     for ax, scen, title in zip(axes, ["E1_periodic", "E1_event"], ["(a) Periodic reporting", "(b) Event-driven reporting"]):
         g = df[df.scenario == scen]
@@ -120,7 +120,7 @@ def fig_tradeoff(df):
 def fig_attackers(df):
     """Attacker share sweep: delivered readings and PDR."""
     scen = {0: "E3_mal0", 10: "E3_mal10", 20: "E1_periodic", 30: "E3_mal30", 40: "E3_mal40"}
-    labs = ["LEACH-C", "PSO-C", "IWOA-SA", "CTRF-style gate", "BT-WOA-SA"]
+    labs = ["LEACH-C", "PSO-C", "MF-WOA-SA", "CTRF-style filter", "BT-WOA-SA"]
     fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.8))
     for lab in labs:
         xs, d, p = [], [], []
@@ -147,7 +147,7 @@ def fig_attackers(df):
 def fig_scalability(df):
     """Delivered readings relative to PSO-C, and FND, for N = 100..500."""
     scen = {100: "E1_periodic", 200: "E2_N200", 300: "E2_N300", 500: "E2_N500"}
-    labs = ["LEACH-C", "WOA-C", "IWOA-SA", "CTRF-style gate", "BT-WOA-SA"]
+    labs = ["LEACH-C", "WOA-C", "MF-WOA-SA", "CTRF-style filter", "BT-WOA-SA"]
     fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.8))
     for lab in labs + ["PSO-C"]:
         xs, rel, fnd = [], [], []

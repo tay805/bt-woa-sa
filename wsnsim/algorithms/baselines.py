@@ -15,7 +15,7 @@ PSO-C    Latiff, Tsimenidis & Sharif, IEEE PIMRC 2007.
 WOA-C    The same energy-distance cost optimised with the standard WOA (Mirjalili & Lewis,
          2016): isolates what the proposed fitness, trust and trigger add beyond WOA itself.
 
-IWOA-SA  WOA-SA with an Iwendi-style fitness (our reimplementation of Iwendi et al.,
+MF-WOA-SA  WOA-SA with a multi-objective fitness (our reimplementation of Iwendi et al.,
          Software: Practice and Experience 51(12), 2021). The paper gives the fitness only as a
          weighted sum of temperature, load, energy, distance and delay with unspecified weights,
          no SA placement or schedule, and no network size; the gaps are filled as follows
@@ -162,15 +162,15 @@ class DEEC(ClusteringAlgorithm):
         return chs
 
 
-class IWOASA(_Centralized):
-    name = "IWOA-SA"
+class MFWOASA(_Centralized):
+    name = "MF-WOA-SA"
 
     def __init__(self, label=None, weights=(0.25, 0.25, 0.25, 0.25), n_agents=20, n_iter=30, sa_steps=4):
-        self.name = label or "IWOA-SA"
+        self.name = label or "MF-WOA-SA"
         self.w = weights
         self.n_agents, self.n_iter, self.sa_steps = n_agents, n_iter, sa_steps
 
-    def iwendi_fitness(self, ctx, sim):
+    def mf_fitness(self, ctx, sim):
         wE, wD, wT, wL = self.w
         Emax = max(float(ctx.E[ctx.alive].max()), 1e-12)
         nA = ctx.alive.size
@@ -196,6 +196,6 @@ class IWOASA(_Centralized):
         ctx, K = self._context(sim)
         if K == 0:
             return np.array([], int)
-        C, _ = woa_sa(ctx, self.iwendi_fitness(ctx, sim), K, sim.rng_alg,
+        C, _ = woa_sa(ctx, self.mf_fitness(ctx, sim), K, sim.rng_alg,
                       n_agents=self.n_agents, n_iter=self.n_iter, sa_steps=self.sa_steps)
         return C

@@ -17,7 +17,7 @@ Experiments
   E4  base station at the field centre (50,50), periodic, 30 seeds
   E5  low-rate and on-off attackers (grey-hole = E1), periodic 30 seeds, event 10 seeds
   E6  Intel Lab trace, far sink, event-driven, 10 seeds (needs INTEL_DIR=<folder with data.txt(.gz)>)
-  E7  sensitivity of the Bayesian gate to its prior and threshold, periodic, 30 seeds
+  E7  sensitivity of the Bayesian filter to its prior and threshold, periodic, 30 seeds
 """
 import argparse
 import json
@@ -35,16 +35,16 @@ from wsnsim import Config, Simulation, algorithms  # noqa: E402
 OUT = os.path.join(HERE, "results", "final")
 
 M7 = [("LEACH", {}), ("DEEC", {}), ("LEACH-C", {}), ("PSO-C", {}), ("WOA-C", {}),
-      ("BT-WOA-SA", {"label": "CTRF-style gate", "gate": "mean"}),
+      ("BT-WOA-SA", {"label": "CTRF-style filter", "trust_filter": "mean"}),
       ("BT-WOA-SA", {})]
-IW = ("IWOA-SA", {})                     # Iwendi-style WOA-SA (added 2026-10-18)
+IW = ("MF-WOA-SA", {})                     # WOA-SA with a multi-objective fitness (MF-WOA-SA) (added 2026-10-18)
 DEEC_TRUE = ("DEEC", {"label": "DEEC (true avg)", "true_average": True})
 E1_EXTRA = [("DEEC", {"label": "DEEC (true avg)", "true_average": True}),
-            ("BT-WOA-SA", {"label": "BT: without trust gate", "use_trust": False}),
+            ("BT-WOA-SA", {"label": "BT: without trust filter", "use_trust": False}),
             ("BT-WOA-SA", {"label": "BT: WOA only (no SA)", "use_sa": False}),
             ("BT-WOA-SA", {"label": "BT: SA only (no WOA)", "use_woa": False}),
             ("BT-WOA-SA", {"label": "BT + energy trigger", "use_trigger": True, "max_interval": 10})]
-GATES = [("WOA-C", {}), ("BT-WOA-SA", {"label": "CTRF-style gate", "gate": "mean"}), ("BT-WOA-SA", {})]
+FILTERS = [("WOA-C", {}), ("BT-WOA-SA", {"label": "CTRF-style filter", "trust_filter": "mean"}), ("BT-WOA-SA", {})]
 
 BASE = dict(recluster_every=10)
 
@@ -60,17 +60,17 @@ def scenarios():
     S.append(("E4", "E4_bs_centre", dict(BASE, traffic="periodic", bs_x=50.0, bs_y=50.0), M7 + [IW], range(30)))
     for rho in (0.0, 0.1, 0.3, 0.4):
         S.append(("E3", f"E3_mal{int(rho * 100)}", dict(BASE, traffic="periodic", malicious_ratio=rho),
-                  [("LEACH-C", {}), ("PSO-C", {}), ("BT-WOA-SA", {"label": "CTRF-style gate", "gate": "mean"}),
+                  [("LEACH-C", {}), ("PSO-C", {}), ("BT-WOA-SA", {"label": "CTRF-style filter", "trust_filter": "mean"}),
                    ("BT-WOA-SA", {}), IW], range(30)))
     for tr, seeds in (("periodic", range(30)), ("event", range(10))):
-        S.append(("E5", f"E5_lowrate_{tr}", dict(BASE, traffic=tr, drop_low=0.05, drop_high=0.15), GATES, seeds))
-        S.append(("E5", f"E5_onoff_{tr}", dict(BASE, traffic=tr, attack_period=40, attack_on_frac=0.5), GATES, seeds))
+        S.append(("E5", f"E5_lowrate_{tr}", dict(BASE, traffic=tr, drop_low=0.05, drop_high=0.15), FILTERS, seeds))
+        S.append(("E5", f"E5_onoff_{tr}", dict(BASE, traffic=tr, attack_period=40, attack_on_frac=0.5), FILTERS, seeds))
     for N in (200, 300, 500):
         S.append(("E2", f"E2_N{N}", dict(BASE, traffic="periodic", n_nodes=N),
                   [("LEACH", {}), ("LEACH-C", {}), ("PSO-C", {}), ("WOA-C", {}),
-                   ("BT-WOA-SA", {"label": "CTRF-style gate", "gate": "mean"}), ("BT-WOA-SA", {}),
+                   ("BT-WOA-SA", {"label": "CTRF-style filter", "trust_filter": "mean"}), ("BT-WOA-SA", {}),
                    ("BT-WOA-SA", {"label": "BT: SA only (no WOA)", "use_woa": False}), IW], range(30)))
-    # E7: sensitivity of the Bayesian gate to its prior Beta(a0, 1) and exclusion threshold
+    # E7: sensitivity of the Bayesian filter to its prior Beta(a0, 1) and exclusion threshold
     S.append(("E7", "E7_prior_sensitivity", dict(BASE, traffic="periodic"),
               [("BT-WOA-SA", {"label": f"Beta({a:g},1), z_max={t}", "susp_prior": (float(a), 1.0), "susp_max": t})
                for a in (1, 4, 9, 19) for t in (0.5, 0.7)], range(30)))

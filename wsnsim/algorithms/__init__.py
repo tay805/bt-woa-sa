@@ -1,7 +1,7 @@
 from .base import ClusteringAlgorithm, Direct
 from .leach import LEACH
 from .ewoasa import EWOASA
-from .baselines import LEACHC, DEEC, PSOC, WOAC, IWOASA
+from .baselines import LEACHC, DEEC, PSOC, WOAC, MFWOASA
 
 REGISTRY = {
     "Direct": Direct,
@@ -11,7 +11,7 @@ REGISTRY = {
     "DEEC": DEEC,
     "PSO-C": PSOC,
     "WOA-C": WOAC,
-    "IWOA-SA": IWOASA,
+    "MF-WOA-SA": MFWOASA,
 }
 
 

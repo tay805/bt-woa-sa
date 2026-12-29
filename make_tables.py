@@ -67,8 +67,8 @@ def write(name, lines):
         f.write("\n".join(lines) + "\n")
 
 
-MAIN = ["LEACH", "DEEC", "DEEC (true avg)", "LEACH-C", "PSO-C", "WOA-C", "IWOA-SA", "CTRF-style gate", PROPOSED]
-SHOW = {"DEEC (true avg)": "DEEC (true $\\bar{E}$)", "CTRF-style gate": "CTRF-style gate", PROPOSED: PROPOSED}
+MAIN = ["LEACH", "DEEC", "DEEC (true avg)", "LEACH-C", "PSO-C", "WOA-C", "MF-WOA-SA", "CTRF-style filter", PROPOSED]
+SHOW = {"DEEC (true avg)": "DEEC (true $\\bar{E}$)", "CTRF-style filter": "CTRF-style filter", PROPOSED: PROPOSED}
 HEAD = ["FND", "COV90", "packets_delivered", "PDR", "energy_per_packet_mJ", "malicious_CH_share_pre_HND"]
 HEADNAMES = ["FND", "COV$_{90}$", "Deliv. (k)", "PDR", "mJ/read.", "Att. CH (\\%)"]
 
@@ -95,8 +95,8 @@ main_table("E4_bs_centre", "tab_e4", labels=[l for l in MAIN if l != "DEEC (true
 main_table("E6_intel_far_event", "tab_e6", extra=["recon_rmse_pre_HND"])
 
 # ablation (E1, both traffic models)
-ABL = [PROPOSED, "BT: without trust gate", "BT: WOA only (no SA)", "BT: SA only (no WOA)", "BT + energy trigger"]
-ABLN = {PROPOSED: "BT-WOA-SA (full)", "BT: without trust gate": "without trust gate",
+ABL = [PROPOSED, "BT: without trust filter", "BT: WOA only (no SA)", "BT: SA only (no WOA)", "BT + energy trigger"]
+ABLN = {PROPOSED: "BT-WOA-SA (full)", "BT: without trust filter": "without trust filter",
         "BT: WOA only (no SA)": "WOA only (no SA)", "BT: SA only (no WOA)": "SA only (no WOA)",
         "BT + energy trigger": "energy-triggered re-clustering"}
 lines = [r"\begin{tabular}{lrrrrrr}", r"\toprule",
@@ -111,7 +111,7 @@ write("tab_ablation", lines)
 
 # attacker ratio (E3 + E1 at 20 %)
 SC = [("E3_mal0", "0"), ("E3_mal10", "10"), ("E1_periodic", "20"), ("E3_mal30", "30"), ("E3_mal40", "40")]
-LAB3 = ["LEACH-C", "PSO-C", "IWOA-SA", "CTRF-style gate", PROPOSED]
+LAB3 = ["LEACH-C", "PSO-C", "MF-WOA-SA", "CTRF-style filter", PROPOSED]
 lines = [r"\begin{tabular}{l" + "r" * len(SC) + "}", r"\toprule",
          r"Method & " + " & ".join(f"{p}\\,\\%" for _, p in SC) + r" \\", r"\midrule",
          r"\multicolumn{" + str(len(SC) + 1) + r"}{l}{\emph{Readings delivered (thousands)}} \\"]
@@ -126,7 +126,7 @@ write("tab_attackers", lines)
 
 # scalability (E2 + E1 at N = 100)
 SC2 = [("E1_periodic", "100"), ("E2_N200", "200"), ("E2_N300", "300"), ("E2_N500", "500")]
-LAB2 = ["LEACH", "LEACH-C", "PSO-C", "WOA-C", "IWOA-SA", "CTRF-style gate", "BT: SA only (no WOA)", PROPOSED]
+LAB2 = ["LEACH", "LEACH-C", "PSO-C", "WOA-C", "MF-WOA-SA", "CTRF-style filter", "BT: SA only (no WOA)", PROPOSED]
 NM2 = {"BT: SA only (no WOA)": "BT-WOA-SA, SA only"}
 lines = [r"\begin{tabular}{l" + "r" * len(SC2) + "}", r"\toprule",
          "Method & " + " & ".join(f"$N={n}$" for _, n in SC2) + r" \\", r"\midrule",
@@ -139,24 +139,24 @@ for lab in LAB2:
 lines += [r"\bottomrule", r"\end{tabular}"]
 write("tab_scalability", lines)
 
-# attacker behaviour (E5 + E1 grey-hole), gate comparison
+# attacker behaviour (E5 + E1 grey-hole), filter comparison
 rows_ = pd.concat([pd.read_json(os.path.join(HERE, "results", "final", "rows", f), lines=True)
                    for f in os.listdir(os.path.join(HERE, "results", "final", "rows")) if f.endswith(".jsonl")])
-gate = rows_.groupby(["scenario", "label"])[["gate_honest_excluded", "gate_malicious_excluded"]].mean()
+filt = rows_.groupby(["scenario", "label"])[["filter_honest_excluded", "filter_malicious_excluded"]].mean()
 SC5 = [("E1_periodic", "Grey-hole", "periodic"), ("E5_lowrate_periodic", "Low-rate", "periodic"),
        ("E5_onoff_periodic", "On-off", "periodic"), ("E1_event", "Grey-hole", "event"),
        ("E5_lowrate_event", "Low-rate", "event"), ("E5_onoff_event", "On-off", "event")]
-GL = [("WOA-C", "none (WOA-C)"), ("CTRF-style gate", "CTRF-style"), (PROPOSED, "Bayesian")]
+GL = [("WOA-C", "none (WOA-C)"), ("CTRF-style filter", "CTRF-style"), (PROPOSED, "Bayesian")]
 lines = [r"\begin{tabular}{llrrrrr}", r"\toprule",
-         r"Attack & Gate & FND & Deliv. (k) & PDR & Hon. excl. (\%) & Att. excl. (\%) \\",
+         r"Attack & Filter & FND & Deliv. (k) & PDR & Hon. excl. (\%) & Att. excl. (\%) \\",
          r"\midrule"]
 for s, att, tr in SC5:
     first = True
     for lab, nm in GL:
         if np.isnan(stat(s, lab, "FND")):
             continue
-        he = gate.loc[(s, lab), "gate_honest_excluded"] if (s, lab) in gate.index else np.nan
-        me = gate.loc[(s, lab), "gate_malicious_excluded"] if (s, lab) in gate.index else np.nan
+        he = filt.loc[(s, lab), "filter_honest_excluded"] if (s, lab) in filt.index else np.nan
+        me = filt.loc[(s, lab), "filter_malicious_excluded"] if (s, lab) in filt.index else np.nan
         hx = "--" if not np.isfinite(he) else f"{100 * he:.1f}"
         mx = "--" if not np.isfinite(me) else f"{100 * me:.1f}"
         lead = f"{att}, {tr[:3]}." if first else ""
@@ -178,8 +178,8 @@ if not e7.empty:
     for a in (1, 4, 9, 19):
         for t in (0.5, 0.7):
             lab = f"Beta({a:g},1), z_max={t}"
-            he = gate.loc[("E7_prior_sensitivity", lab), "gate_honest_excluded"]
-            me = gate.loc[("E7_prior_sensitivity", lab), "gate_malicious_excluded"]
+            he = filt.loc[("E7_prior_sensitivity", lab), "filter_honest_excluded"]
+            me = filt.loc[("E7_prior_sensitivity", lab), "filter_malicious_excluded"]
             z0 = B.cdf(0.85, a, 1)
             v = [fmt(stat("E7_prior_sensitivity", lab, m), m) for m in ("FND", "packets_delivered")]
             name = f"Beta({a},1)"
