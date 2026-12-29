@@ -172,7 +172,11 @@ def fig_scalability(df):
     for ax in axes:
         ax.set_xlabel("Number of nodes")
         ax.set_xticks([100, 200, 300, 500])
-    axes[1].legend(loc="center right", fontsize=7.5)
+    h, l = axes[1].get_legend_handles_labels()
+    order = ["LEACH-C", "PSO-C", "WOA-C", "MF-WOA-SA", "CTRF-style filter", "BT-WOA-SA"]
+    hd = dict(zip(l, h))
+    axes[1].legend([hd[k] for k in order], order, loc="center", bbox_to_anchor=(0.5, 0.42),
+                   ncol=2, fontsize=7.5, frameon=False)
     fig.tight_layout()
     save(fig, "fig_scalability")
 
